@@ -1,5 +1,7 @@
 #include "collision_detection/abstract/AbstractCollisionDetection.hpp"
 
+#include <algorithm>
+
 namespace collision_detection
 {
 
@@ -28,7 +30,11 @@ void AbstractCollisionDetection::addDisabledCollisionPairs(srdf::Model::Disabled
 void AbstractCollisionDetection::removeDisabledCollisionLink(const std::string & link)
 {
     remove_link_ = link;
-    disabled_collisions_.erase(std::remove_if(disabled_collisions_.begin(), disabled_collisions_.end(), boost::bind(&AbstractCollisionDetection::isLinkListed, this, _1)), disabled_collisions_.end());
+    disabled_collisions_.erase(
+        std::remove_if(disabled_collisions_.begin(), disabled_collisions_.end(),
+                       [this](srdf::Model::DisabledCollision const &collision)
+                       { return isLinkListed(collision); }),
+        disabled_collisions_.end());
 
 }
 
