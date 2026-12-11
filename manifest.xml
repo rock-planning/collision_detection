@@ -3,7 +3,7 @@
     <author>Sankaranarayanan Natarajan/sankar.natarajan@dfki.de</author>
     <!-- Use the short version name from:https://spdx.org/licenses/ -->
     <license></license>
-    <url>https://git.hb.dfki.de/dfki-planning/collision_detection.git</url>
+    <url>https://github.com/rock-planning/collision_detection</url>
     <logo>http://</logo>
     <depend package="base/cmake" />
     <depend package="base/types" />

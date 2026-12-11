@@ -7,7 +7,6 @@
 #include <srdfdom/model.h>
 #include <octomap/octomap.h>
 
-#include <boost/bind.hpp>
 #include <base-logging/Logging.hpp>
 
 

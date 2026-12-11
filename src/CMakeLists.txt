@@ -1,10 +1,3 @@
-project(collision_detection)
-
-
-if(POLICY CMP0015)
-  cmake_policy(SET CMP0015 NEW)
-endif()
-
 include_directories(${CMAKE_SOURCE_DIR}/include)
 
 rock_library(abstract_collision_detection
@@ -19,31 +12,20 @@ rock_library(abstract_collision_detection
     DEPS_CMAKE
         assimp
 )
+# a minimum, also for the libraries linking to it (the compiler's default can be newer)
+target_compile_features(abstract_collision_detection PUBLIC cxx_std_14)
 
 # FCL Wrapper
-pkg_check_modules(FCL REQUIRED fcl)
-
-if( FCL_FOUND)
-    message(STATUS "FCL VERSION ${FCL_VERSION}")
-    message(STATUS "FCL VERSION ${FCL_INCLUDE_DIRS}")
-    message(STATUS "FCL VERSION ${FCL_LIBRARY_DIRS}")
-    include_directories(${FCL_INCLUDE_DIRS} ${COLLISION_DETECTION_INCLUDES} )
-    link_directories(${FCL_LIBRARY_DIRS})
-    rock_library(fcl_wrapper
-        SOURCES fcl_wrapper/FCLCollisionDetection.cpp
-               fcl_wrapper/CollisionObjectAssociatedData.cpp
-        DEPS_PKGCONFIG
-            fcl
-	    ccd
-            base-types
-        DEPS
-            abstract_collision_detection
-    )
-    # we add fcl to DEPS_PKGCONFIG
-    list(APPEND PKGCONFIG_REQUIRES fcl)
-else()
-    message("NO FCL FOUND")
-endif()
+rock_library(fcl_wrapper
+    SOURCES fcl_wrapper/FCLCollisionDetection.cpp
+            fcl_wrapper/CollisionObjectAssociatedData.cpp
+    DEPS_PKGCONFIG
+        fcl
+        ccd
+        base-types
+    DEPS
+        abstract_collision_detection
+)
 
 rock_library(collision_detection
     SOURCES CollisionFactory.cpp
@@ -54,15 +36,17 @@ rock_library(collision_detection
 set(TARGET_NAME ${PROJECT_NAME})
 set(PROJECT_DESCRIPTION "Collection of collision detection libraries")
 set(PKGCONFIG_LIBS "${PKGCONFIG_LIBS} -labstract_collision_detection -lfcl_wrapper")
-# now we add all the required libraries in PKGCONFIG_REQUIRES macro
-list(APPEND PKGCONFIG_REQUIRES base-types)
-list(APPEND PKGCONFIG_REQUIRES base-logging)
-list(APPEND PKGCONFIG_REQUIRES srdfdom)
-list(APPEND PKGCONFIG_REQUIRES ccd)
-list(APPEND PKGCONFIG_REQUIRES octomap)
-string (REPLACE ";" " " PKGCONFIG_REQUIRES "${PKGCONFIG_REQUIRES}")
+# The installed headers include FCL. Export it without "Requires: fcl": fcl.pc of FCL 0.7.0
+# (e.g. Ubuntu's libfcl-dev) has "Cflags: -std=c++11", which would downgrade the C++ standard of
+# consumers that pass the Cflags on (pkg_check_modules targets, orogen). Its own dependencies
+# (ccd, eigen3, octomap) are in PKGCONFIG_REQUIRES.
+pkg_get_variable(FCL_PC_INCLUDEDIR fcl includedir)
+pkg_get_variable(FCL_PC_LIBDIR fcl libdir)
+set(PKGCONFIG_CFLAGS "${PKGCONFIG_CFLAGS} -I${FCL_PC_INCLUDEDIR}")
+set(PKGCONFIG_LIBS "${PKGCONFIG_LIBS} -L${FCL_PC_LIBDIR} -lfcl")
+set(PKGCONFIG_REQUIRES "base-types base-logging srdfdom ccd eigen3 octomap")
 
-CONFIGURE_FILE("${PROJECT_NAME}.pc.custom.in" "${PROJECT_NAME}.pc" @ONLY)
+configure_file("${PROJECT_NAME}.pc.custom.in" "${PROJECT_NAME}.pc" @ONLY)
 
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/include/collision_detection DESTINATION include)
 
